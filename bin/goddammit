@@ -250,6 +250,10 @@ goddammit_tws_java_segfault() {
     echo 1 | sudo tee /proc/sys/vm/overcommit_memory
 }
 
+goddammit_xcompose() {
+    setxkbmap -option compose:ralt
+}
+
 [[ -z "$1" ]] && usage
 
 while [[ -n $1 ]]; do
@@ -260,6 +264,7 @@ while [[ -n $1 ]]; do
         inotify|tty|wallpaper|calendar|mouse|tor|mime)          goddammit_${1};;
         brave_icons|headset|touchpad|numpy_c_headers)           goddammit_${1};;
         vpn|screen_resolution|tws_java_segfault)                goddammit_${1};;
+        xcompose)                                               goddammit_${1};;
         *)                                                      usage;;
     esac
     shift
