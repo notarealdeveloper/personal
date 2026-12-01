@@ -257,14 +257,24 @@ goddammit_xcompose() {
 goddammit_capslock() {
     python3 - <<'PY'
 from ctypes import CDLL, c_char_p, c_int, c_uint, c_void_p
+from ctypes.util import find_library
 
-try:
-    x11 = CDLL("libX11.so.6")
-except OSError:
+libraries = (
+    find_library("X11"),
+    "libX11.so.6",
+    "/run/current-system/sw/lib/libX11.so.6",  # NixOS system profile
+)
+load_errors = []
+for library in dict.fromkeys(libraries):
+    if library is None:
+        continue
     try:
-        x11 = CDLL("/run/current-system/sw/lib/libX11.so.6")
+        x11 = CDLL(library)
+        break
     except OSError as error:
-        raise SystemExit(f"goddammit capslock: cannot load libX11: {error}")
+        load_errors.append(str(error))
+else:
+    raise SystemExit("goddammit capslock: cannot load libX11\n" + "\n".join(load_errors))
 
 x11.XOpenDisplay.argtypes = (c_char_p,)
 x11.XOpenDisplay.restype = c_void_p
