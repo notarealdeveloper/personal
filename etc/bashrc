@@ -66,11 +66,8 @@ dirs+=(
 
     # obsidian
     [sudocode]="${OBSIDIAN}/Sudocode"
-    [we]="${OBSIDIAN}/We"
     [we-the-nameless]="${OBSIDIAN}/We The Nameless"
     [yhwh]="${OBSIDIAN}/YHWH"
-    [root]="${OBSIDIAN}/YHWH/root"
-    [hunting]="${OBSIDIAN}/Hunting"
 
     # code
     [code]="${CODE}"
