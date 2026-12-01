@@ -254,6 +254,38 @@ goddammit_xcompose() {
     setxkbmap -option compose:ralt
 }
 
+goddammit_capslock() {
+    python3 - <<'PY'
+from ctypes import CDLL, c_char_p, c_int, c_uint, c_void_p
+
+try:
+    x11 = CDLL("libX11.so.6")
+except OSError:
+    try:
+        x11 = CDLL("/run/current-system/sw/lib/libX11.so.6")
+    except OSError as error:
+        raise SystemExit(f"goddammit capslock: cannot load libX11: {error}")
+
+x11.XOpenDisplay.argtypes = (c_char_p,)
+x11.XOpenDisplay.restype = c_void_p
+x11.XkbLockModifiers.argtypes = (c_void_p, c_uint, c_uint, c_uint)
+x11.XkbLockModifiers.restype = c_int
+x11.XCloseDisplay.argtypes = (c_void_p,)
+x11.XCloseDisplay.restype = c_int
+
+display = x11.XOpenDisplay(None)
+if not display:
+    raise SystemExit("goddammit capslock: cannot open the X11 display")
+
+# XkbUseCoreKbd and LockMask from the X11 headers.
+try:
+    if not x11.XkbLockModifiers(display, 0x0100, 1 << 1, 0):
+        raise SystemExit("goddammit capslock: could not clear Caps Lock")
+finally:
+    x11.XCloseDisplay(display)
+PY
+}
+
 [[ -z "$1" ]] && usage
 
 while [[ -n $1 ]]; do
@@ -265,6 +297,7 @@ while [[ -n $1 ]]; do
         brave_icons|headset|touchpad|numpy_c_headers)           goddammit_${1};;
         vpn|screen_resolution|tws_java_segfault)                goddammit_${1};;
         xcompose)                                               goddammit_${1};;
+        capslock)                                               goddammit_capslock || exit $?;;
         *)                                                      usage;;
     esac
     shift
