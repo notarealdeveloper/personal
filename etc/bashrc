@@ -65,6 +65,7 @@ dirs+=(
     [ih]="${IH}"
 
     # obsidian
+    [a]="${OBSIDIAN}/A"
     [sudocode]="${OBSIDIAN}/Sudocode"
     [we-the-nameless]="${OBSIDIAN}/We The Nameless"
     [yhwh]="${OBSIDIAN}/YHWH"
