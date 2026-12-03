@@ -195,6 +195,7 @@ alias cs='c src'
 alias cn='c nix'
 alias cy='c YHWH'
 alias cr='c root'
+alias co='c obsidian'
 alias ca='c a'
 
 # tex
