@@ -206,7 +206,11 @@ alias lualatex='lualatex -interaction=nonstopmode'
 ###################
 
 is_linux && {
-    export TERMINAL='gnome-terminal'
+    if command -v ghostty >/dev/null 2>&1; then
+        export TERMINAL='ghostty'
+    else
+        export TERMINAL='gnome-terminal'
+    fi
 }
 
 is_mac && {
