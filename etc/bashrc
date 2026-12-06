@@ -181,22 +181,22 @@ fi
 ###############
 ### aliases ###
 ###############
-alias brcp="c personal && ${EDITOR:-vim} ${PERSONAL}/etc/bashrc && source ${HOME}/.bashrc"
-alias crc="c personal && ${EDITOR:-vim} ${PERSONAL}/etc/XCompose && ibus restart"
+alias brcp='cd -- "$PERSONAL" && ${EDITOR:-vim} "$PERSONAL/etc/bashrc" && source "$HOME/.bashrc"'
+alias crc='cd -- "$PERSONAL" && ${EDITOR:-vim} "$PERSONAL/etc/XCompose" && ibus restart'
 alias ccrc="cat ${PERSONAL}/etc/XCompose"
 
 # ranger
 alias r='ranger'
-alias rrc="c personal && $EDITOR etc/ranger/rc.conf"
-alias rrcs="c personal && $EDITOR etc/ranger/scope.sh"
+alias rrc='cd -- "$PERSONAL" && $EDITOR etc/ranger/rc.conf'
+alias rrcs='cd -- "$PERSONAL" && $EDITOR etc/ranger/scope.sh'
 
 # cds
-alias cs='c src'
-alias cn='c nix'
-alias cy='c YHWH'
-alias cr='c root'
-alias co='c obsidian'
-alias ca='c a'
+alias cs='cd -- "$SRC"'
+alias cn='cd -- "$SRC/nix"'
+alias cy='cd the-third-mountain/YHWH'
+alias cr='cd -- "$ROOT"'
+alias co='cd -- "$OBSIDIAN"'
+alias ca='cd -- "$OBSIDIAN/A"'
 
 # tex
 alias lualatex='lualatex -interaction=nonstopmode'
@@ -313,7 +313,7 @@ export MPLBACKEND=qtcairo
 export DISPLAY=:0.0
 
 # We're gonna need more aliases boys!
-alias we='c we-the-nameless'
+alias we='cd logos-demos/we-the-nameless'
 alias m='make'
 alias q='clear'
 alias 🙏='codex'

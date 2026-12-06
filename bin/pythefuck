@@ -7,8 +7,8 @@
 [[ -z $1 ]] && echo "Give pypkg" && exit 1
 
 pypkg="$1"
-source ~/.bashrc
-c nixos
+source "$HOME/.bashrc"
+cd -- "$HOME/src/nix" || exit
 
 SYS_ATTR=".#nixosConfigurations.$(hostname).config.system.build.toplevel"
 SYS_DRV="$(nix eval --raw ${SYS_ATTR}.drvPath)" # this takes an eternity
