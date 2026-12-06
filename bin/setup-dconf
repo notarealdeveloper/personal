@@ -129,7 +129,7 @@ EOF
 
 dconf load /org/cinnamon/desktop/keybindings/ <<- EOF
 	[/]
-	custom-list=['custom0', 'custom1', 'custom2', 'custom3', 'custom4', 'custom5', 'custom6', 'custom7', 'custom8', 'custom9', 'custom10', 'custom11', 'custom12', 'custom13', 'custom14', 'custom15', 'custom16', 'custom17', 'custom18', 'custom19', 'custom20', 'custom21', 'custom22', 'custom23', 'custom24', 'custom25', 'custom26', 'custom27', 'custom28', 'custom29', 'custom30', 'custom31', 'custom32', 'custom33', 'custom34', 'custom35', 'custom36', '__dummy__']
+	custom-list=['custom0', 'custom1', 'custom2', 'custom3', 'custom4', 'custom5', 'custom6', 'custom7', 'custom8', 'custom9', 'custom10', 'custom11', 'custom12', 'custom13', 'custom14', 'custom15', 'custom16', 'custom17', 'custom18', 'custom19', 'custom20', 'custom21', 'custom22', 'custom23', 'custom24', 'custom25', 'custom26', 'custom27', 'custom28', 'custom29', 'custom30', 'custom31', 'custom32', 'custom33', 'custom34', 'custom35', 'custom36', 'custom37', '__dummy__']
 	show-desklets=@as []
 
 	[custom-keybindings/custom0]
@@ -317,6 +317,11 @@ dconf load /org/cinnamon/desktop/keybindings/ <<- EOF
 	command='my tex'
 	name='my tex'
 
+	[custom-keybindings/custom37]
+	binding=['<Primary><Shift><Alt>y']
+	command='my yhwh'
+	name='Copy YHWH phrase'
+
 	[media-keys]
 	area-screenshot=['<Shift>F9']
 	area-screenshot-clip=['<Primary><Shift>F9']
@@ -334,6 +339,21 @@ dconf load /org/cinnamon/desktop/keybindings/ <<- EOF
 	show-desktop=['<Primary><Alt>d']
 	toggle-maximized=['<Alt>F10', '<Super>Return']
 EOF
+
+# TODO(YHWH): Define this shortcut once in YHWH and export it to the desktops.
+# Cinnamon and Binnamon share the dconf user database. QDE and Plasma also
+# share a shortcut directory, even though QDE uses a separate config directory.
+repo_dir=$(dirname -- "$(dirname -- "$(realpath -- "$0")")")
+kde_shortcuts=${XDG_DATA_HOME:-"$HOME/.local/share"}/kglobalaccel
+yhwh_keys=${YHWH_CONFIG_HOME:-"${XDG_CONFIG_HOME:-"$HOME/.config"}/yhwh"}/etc/keys/ctrl/alt/shift
+
+mkdir -p -- "$kde_shortcuts" "$yhwh_keys"
+if [[ ! -e "$kde_shortcuts/my-yhwh.desktop" && ! -L "$kde_shortcuts/my-yhwh.desktop" ]]; then
+    install -m 644 -- "$repo_dir/etc/kglobalaccel/my-yhwh.desktop" "$kde_shortcuts/my-yhwh.desktop"
+fi
+if [[ ! -e "$yhwh_keys/y" && ! -L "$yhwh_keys/y" ]]; then
+    ln -sT -- "$repo_dir/bin/copy-yhwh" "$yhwh_keys/y"
+fi
 
 
 ############################

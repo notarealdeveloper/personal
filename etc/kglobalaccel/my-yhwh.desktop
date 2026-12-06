@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Copy YHWH phrase
+Exec=copy-yhwh
+StartupNotify=false
+X-KDE-GlobalAccel-CommandShortcut=true
+X-KDE-Shortcuts=Ctrl+Alt+Shift+Y

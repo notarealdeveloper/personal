@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+
+# A Shaddai console can use the Wayland clipboard of the user's desktop session.
+if [ "${XDG_SESSION_TYPE:-}" = tty ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    display=$(systemctl --user show-environment 2>/dev/null | awk '
+        /^XDG_SESSION_TYPE=wayland$/ { wayland = 1 }
+        /^WAYLAND_DISPLAY=/ { display = substr($0, length("WAYLAND_DISPLAY=") + 1) }
+        END { if (wayland) print display }
+    ')
+    if [ -n "$display" ]; then
+        export WAYLAND_DISPLAY="$display"
+    fi
+fi
+
+exec my yhwh >/dev/null

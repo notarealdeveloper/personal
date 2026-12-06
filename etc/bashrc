@@ -314,7 +314,7 @@ export MPLBACKEND=qtcairo
 ###########################################
 
 # So phone ssh'ed into laptop can do gui shit. Nothing new here.
-export DISPLAY=:0.0
+export DISPLAY="${DISPLAY:-:0.0}"
 
 # We're gonna need more aliases boys!
 alias we='cd logos-demos/we-the-nameless'
