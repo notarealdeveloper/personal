@@ -68,7 +68,7 @@ dirs+=(
     [a]="${OBSIDIAN}/A"
     [sudocode]="${OBSIDIAN}/Sudocode"
     [we-the-nameless]="${OBSIDIAN}/We The Nameless"
-    [yhwh]="${OBSIDIAN}/YHWH"
+    [yhwh]="${SRC}/root/src/the-third-mountain"
 
     # code
     [code]="${CODE}"
