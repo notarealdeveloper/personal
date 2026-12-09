@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+# Include the user's shell functions in the lookup.
+if [[ -r "$HOME/.bashrc" ]]; then
+    source "$HOME/.bashrc"
+fi
+
+find -L "$HOME/bin/" "$HOME/bin/o/" -maxdepth 1 -type f ! -name '.*' -printf '%f\0' \
+    | while IFS= read -r -d '' name; do
+        matches="$(type -a -- "$name" 2>/dev/null)" || continue
+        if [[ "$matches" == *$'\n'* ]]; then
+            printf '%b%s%b\n%s\n' "${red-}" "$name" "${end-}" "$matches"
+        fi
+    done

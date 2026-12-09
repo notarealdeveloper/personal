@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+if [[ -z "${1:-}" ]]; then
+    printf 'Usage: %s <file>\n' "${0##*/}" >&2
+    exit 1
+fi
+
+partition="$(df -- "$1" | awk '/^\/dev/ {print $1}')"
+if [[ "$partition" == /dev/root ]]; then
+    partition="$(mount | grep -Po '^/[^ ]+(?= on / )')"
+fi
+printf '%s\n' "$partition"

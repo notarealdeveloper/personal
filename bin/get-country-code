@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+if [[ -z "${1:-}" ]]; then
+    printf 'Usage: %s <country-name-pattern>\n' "${0##*/}" >&2
+    exit 1
+fi
+
+pcregrep -Mi "alpha(\n|[^>])*$1[^/]*" /usr/share/xml/iso-codes/iso_3166.xml \
+    | sed -e 's@/>@@g' -e 's/^\s*//'
