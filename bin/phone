@@ -47,7 +47,9 @@ def parse_command_line(progname, *args):
 
 
 def pull(src_path, dst_path):
-    return subprocess.run(['adb', 'pull', '-a', src_path, dst_path])
+    #s = ()
+    s = ('-s', 'R3GL50A2DGJ')
+    return subprocess.run(['adb', *s, 'pull', '-a', src_path, dst_path])
 
 def push(src_path, dst_path):
     return subprocess.run(['adb', 'push', '-a', src_path, dst_path])
