@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""Typeset a Markdown or plain UTF-8 note on an image and write a PNG."""
+
+import argparse
+from dataclasses import dataclass
+from html import escape
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+FONT = 'Crimson Text'
+CREAM = '#f6e7cd'
+GOLD = '#ffb960'
+MUTED = '#d9b58b'
+CHECK = '#e8b577'
+TASK = re.compile(r'^\[([ xX])\](?:[ \t]+|$)')
+
+
+@dataclass
+class Block:
+    markup: str
+    lines: tuple[int, int]
+    depth: int
+    marker: str | None
+    kind: str
+
+
+def inline_markup(node):
+    if node.type == 'text':
+        return escape(node.content)
+    if node.type in ('softbreak', 'hardbreak'):
+        return '\n'
+    if node.type == 'code_inline':
+        return f'<tt>{escape(node.content)}</tt>'
+    content = ''.join(map(inline_markup, node.children))
+    tags = {'strong': 'b', 'em': 'i', 'link': 'u'}
+    tag = tags.get(node.type)
+    return f'<{tag}>{content}</{tag}>' if tag else content
+
+
+def note_blocks(nodes, depth=0, marker=None):
+    for node in nodes:
+        kind = node.type
+        if kind in ('bullet_list', 'ordered_list'):
+            start = int(node.attrs.get('start', 1))
+            for number, item in enumerate(node.children, start):
+                prefix = '•' if kind == 'bullet_list' else f'{number}.'
+                yield from note_blocks(item.children, depth, prefix)
+            continue
+        if kind == 'blockquote':
+            yield from note_blocks(node.children, depth + 1, marker)
+            continue
+        if kind in ('heading', 'paragraph'):
+            inline = node.children[0]
+            markup = inline_markup(inline)
+            task = TASK.match(inline.content) if marker else None
+            if task:
+                marker = '☐' if task[1] == ' ' else '☑'
+                markup = TASK.sub('', markup, count=1)
+        elif kind in ('code_block', 'fence'):
+            code = node.content.rstrip('\n')
+            markup = f'<tt>{escape(code)}</tt>'
+        elif kind == 'hr':
+            markup = ''
+        else:
+            continue
+        yield Block(markup, node.map, depth, marker, kind)
+        if marker:
+            depth += 1
+            marker = None
+
+
+class Note:
+    def __init__(self, image, directory, size, width, family):
+        from PIL import ImageDraw
+
+        self.image = image
+        self.draw = ImageDraw.Draw(image)
+        self.source = directory / 'line.txt'
+        self.overlay = directory / 'line.png'
+        self.size = size
+        self.width = width
+        self.family = family
+        self.indent = max(5, round(size * 30 / 26))
+
+    def text(self, markup, size, width=None, color=CREAM, bold=False):
+        from PIL import Image
+
+        weight = ' Semi-Bold' if bold else ''
+        font = f'{self.family}{weight} {size}'
+        command = [
+            'pango-view', '--no-display', '--pixels', '--margin=0',
+            '--background=transparent', f'--foreground={color}', f'--font={font}',
+            '--hint-metrics=off', '--line-spacing=0.84', '--markup',
+            f'--output={self.overlay}',
+        ]
+        if width is not None:
+            if width <= 0:
+                raise ValueError('text column is too narrow')
+            command.extend((f'--width={width}', '--wrap=word-char'))
+        self.source.write_text(f'<span insert_hyphens="false">{markup}</span>', encoding='utf-8')
+        subprocess.run([*command, str(self.source)], check=True)
+        with Image.open(self.overlay) as image:
+            if width is not None and image.width > width:
+                raise ValueError('a character is wider than the text column')
+            return image.convert('RGBA')
+
+    def place(self, layer, x, y):
+        if y + layer.height > self.image.height:
+            raise ValueError('note is too tall for the image; try a smaller --font-size or a wider column')
+        self.image.alpha_composite(layer, (x, y))
+
+    def header(self, title, day, x, y):
+        if not title and not day:
+            return y
+        date = self.text(escape(day), max(1, round(self.size * 21 / 26)), color=MUTED) if day else None
+        gap = round(self.size * 1.2)
+        if not title:
+            if date.width > self.width:
+                raise ValueError('date is wider than the text column')
+            self.place(date, x, y)
+            return y + date.height + gap // 2
+
+        available = self.width - date.width - gap if date else self.width
+        heading = self.text(escape(title), round(self.size * 38 / 26), available, GOLD, bold=True)
+        ink = heading.getbbox()
+        top = y - (ink[1] if ink else 0)
+        self.place(heading, x, top)
+        bottom = top + heading.height
+        if date:
+            date_top = y + round(self.size * 12 / 26) - (date.getbbox() or (0, 0))[1]
+            self.place(date, x + (ink[2] if ink else 0) + gap, date_top)
+            bottom = max(bottom, date_top + date.height)
+        return bottom + round(self.size * 12 / 26)
+
+    def checkbox(self, marker, x, y):
+        size = self.size
+        left = x + max(1, round(size * 2 / 26))
+        top = y + round(size * 11 / 26)
+        side = max(3, round(size / 2))
+        stroke = max(1, round(size / 20))
+        self.draw.rounded_rectangle(
+            (left, top, left + side, top + side), radius=stroke, outline=CHECK, width=stroke,
+        )
+        if marker == '☑':
+            self.draw.line(
+                [(left + side * a, top + side * b) for a, b in ((.22, .52), (.43, .73), (.80, .28))],
+                fill=CHECK, width=stroke,
+            )
+
+    def body(self, blocks, x, y):
+        previous_end = None
+        for block in blocks:
+            if previous_end is not None and block.lines[0] > previous_end:
+                y += round(self.size * 10 / 26)
+            previous_end = block.lines[1]
+            offset = block.depth * self.indent
+            marker = block.marker
+            checkbox = marker in ('☐', '☑')
+            bullet = marker == '•'
+            label = self.text(escape(marker), self.size, color=CHECK) if marker and not (checkbox or bullet) else None
+            gutter = self.indent if marker else 0
+            if label:
+                gutter = max(gutter, label.width + self.size // 3)
+            width = self.width - offset - gutter
+            if block.kind == 'hr':
+                if width <= 0 or y + self.size > self.image.height:
+                    raise ValueError('horizontal rule does not fit the text column')
+                start = x + offset + gutter
+                self.draw.line((start, y + self.size // 2, start + width - 1, y + self.size // 2), fill=MUTED)
+                y += self.size
+                continue
+            heading = block.kind == 'heading'
+            size = round(self.size * 1.23) if heading else self.size
+            layer = self.text(block.markup, size, width, GOLD if heading else CREAM, bold=heading)
+            self.place(layer, x + offset + gutter, y)
+            if checkbox:
+                self.checkbox(marker, x + offset, y)
+            if bullet:
+                left = x + offset + round(self.size * 2 / 26)
+                top = y + round(self.size * 16 / 26)
+                diameter = max(1, round(self.size * 5 / 26))
+                self.draw.ellipse((left, top, left + diameter - 1, top + diameter - 1), fill=CHECK)
+            if label:
+                self.place(label, x + offset, y)
+            y += layer.height + max(1, round(self.size * 2 / 26))
+
+
+def output_png(image, output):
+    if output == '-':
+        image.save(sys.stdout.buffer, format='PNG')
+        return
+    path = Path(output).expanduser().absolute()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.wallpaper-', dir=path.parent) as directory:
+        candidate = Path(directory) / 'wallpaper.png'
+        image.save(candidate)
+        os.replace(candidate, path)
+    print(path)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, epilog='Requires Pillow, markdown-it-py, and pango-view. Uses Crimson Text when installed.',
+    )
+    parser.add_argument('image', type=Path, help='background image')
+    parser.add_argument('text', help='note file, or - for standard input')
+    parser.add_argument('-o', '--output', help='output PNG, or - for standard output (default: NAME-wallpaper.png)')
+    parser.add_argument('--x', type=int, help='left edge of the note in pixels (default: 42%% of image width)')
+    parser.add_argument('--y', type=int, help='top of the note in pixels (default: 16%% of image height)')
+    parser.add_argument('--width', type=int, help='maximum note width in pixels (default: 36%% of image width)')
+    parser.add_argument('--font', default=FONT, metavar='FAMILY', help='font family (default: Crimson Text)')
+    parser.add_argument('--font-size', type=int, help='body size in pixels (default: 26 on a 1672 × 941 image)')
+    parser.add_argument('--title', default='', help='optional amber title above the note')
+    parser.add_argument('--date', default='', help='optional small date alongside the title')
+    args = parser.parse_args()
+    try:
+        from markdown_it import MarkdownIt
+        from markdown_it.tree import SyntaxTreeNode
+        from PIL import Image, ImageOps
+    except ImportError as error:
+        parser.exit(1, f'wallpaper: install Pillow and markdown-it-py ({error})\n')
+
+    try:
+        if not shutil.which('pango-view'):
+            raise ValueError('install pango-view to render the note')
+        source = None if args.text == '-' else Path(args.text).expanduser()
+        background = args.image.expanduser()
+        default = f'{source.stem}-wallpaper.png' if source else 'wallpaper.png'
+        output = args.output or default
+        if output != '-':
+            inputs = [path.resolve() for path in (background, source) if path is not None]
+            if Path(output).expanduser().resolve() in inputs:
+                raise ValueError('choose an output path separate from the inputs')
+
+        markdown = source.read_text(encoding='utf-8-sig') if source else sys.stdin.buffer.read().decode('utf-8-sig')
+        tree = SyntaxTreeNode(MarkdownIt('commonmark', {'html': False}).parse(markdown))
+        with Image.open(background) as original:
+            image = ImageOps.exif_transpose(original).convert('RGBA')
+        x = round(image.width * .42) if args.x is None else args.x
+        y = round(image.height * .16) if args.y is None else args.y
+        width = min(image.width - x, round(image.width * .36)) if args.width is None else args.width
+        scale = min(image.width / 1672, image.height / 941)
+        size = max(8, round(26 * scale)) if args.font_size is None else args.font_size
+        if not (0 <= x < x + width <= image.width and 0 <= y < image.height and size > 0):
+            raise ValueError('note geometry must fit inside the image and font size must be positive')
+
+        with tempfile.TemporaryDirectory(prefix='wallpaper-') as directory:
+            note = Note(image, Path(directory), size, width, args.font)
+            body_y = note.header(args.title, args.date, x, y)
+            note.body(note_blocks(tree.children), x, body_y)
+            output_png(image, output)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        parser.exit(1, f'wallpaper: {error}\n')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

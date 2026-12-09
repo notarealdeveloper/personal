@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Put a text file on the YHWH fire-and-cloud desktop wallpaper."""
+
+import argparse
+from datetime import date
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+
+def desktop_directory():
+    home = Path.home()
+    if shutil.which('xdg-user-dir'):
+        result = subprocess.run(
+            ['xdg-user-dir', 'DESKTOP'], capture_output=True, text=True,
+        )
+        desktop = Path(result.stdout.rstrip('\n'))
+        if result.returncode == 0 and desktop.is_absolute() and desktop != home:
+            return desktop
+    return home / 'Desktop'
+
+
+def set_wallpaper(path):
+    schema = 'org.cinnamon.desktop.background'
+    key = 'picture-uri'
+    uri = f"'{path.as_uri()}'"
+    # Cinnamon watches the image file and reloads it when wallpaper atomically replaces it.
+    subprocess.run(['gsettings', 'set', schema, key, uri], check=True)
+    current = subprocess.check_output(['gsettings', 'get', schema, key], text=True).strip()
+    if current != uri:
+        raise ValueError('Cinnamon did not select the rendered wallpaper')
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog='Set YHWH_WALLPAPER to point to a relocated copy of the original background.',
+    )
+    parser.add_argument('text', help='Markdown or plain text file, or - for stdin')
+    parser.add_argument(
+        '-o', '--output', type=Path, metavar='PNG',
+        help='output PNG path (default Desktop/wallpapers/yhwh-today-YYYY-MM-DD.png)',
+    )
+    parser.add_argument('--font-size', type=int, default=26, metavar='PX', help='body text size (default 26)')
+    parser.add_argument('--no-set', action='store_true', help='render to a preview PNG without setting the wallpaper')
+    args = parser.parse_args()
+
+    today = date.today().isoformat()
+    directory = desktop_directory() / 'wallpapers'
+    original = directory / '0-yhwh-original.png'
+    background = Path(os.environ.get('YHWH_WALLPAPER') or original).expanduser().resolve()
+    suffix = '-preview' if args.no_set else ''
+    output = (args.output or directory / f'yhwh-today-{today}{suffix}.png').expanduser().resolve()
+    renderer = Path(__file__).resolve().with_name('wallpaper')
+
+    try:
+        # On the 1672px original, x=700 clears the cloud and x=1300 clears Conky.
+        result = subprocess.run([
+            renderer, '--output', output, '--title', 'And YHWH said,', '--date', today,
+            '--x', '700', '--y', '150', '--width', '600', '--font-size', str(args.font_size),
+            '--', background, args.text,
+        ])
+        if result.returncode:
+            return result.returncode
+        if not args.no_set:
+            set_wallpaper(output)
+    except (OSError, subprocess.CalledProcessError, ValueError) as error:
+        print(f'today: {error}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
