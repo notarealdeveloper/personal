@@ -2,8 +2,8 @@
 ### personal bashrc ###
 #######################
 
-#export PERSONAL="$(dirname "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")")"
-export PERSONAL="$HOME/src/personal"
+PERSONAL=$(realpath -- "${BASH_SOURCE[0]}") || return
+export PERSONAL="${PERSONAL%/*/*}"
 export PATH="${PERSONAL}/bin:${PERSONAL}/lib/bash:${PATH}"
 
 #export PAGER='vim'
@@ -31,6 +31,8 @@ files+=(
     [bashrc/personal]="${PERSONAL}/bashrc"
 )
 
+_personal_root="$HOME/root"
+[[ -d "$_personal_root/src/the-third-mountain" ]] || _personal_root="$SRC/root"
 dirs+=(
 
     [personal]="${PERSONAL}"
@@ -68,7 +70,7 @@ dirs+=(
     [a]="${OBSIDIAN}/A"
     [sudocode]="${OBSIDIAN}/Sudocode"
     [we-the-nameless]="${OBSIDIAN}/We The Nameless"
-    [yhwh]="${SRC}/root/src/the-third-mountain"
+    [yhwh]="$_personal_root/src/the-third-mountain"
 
     # code
     [code]="${CODE}"
@@ -98,6 +100,7 @@ dirs+=(
     # ranger
     [ranger]="$HOME/.config/ranger"
 )
+unset _personal_root
 
 for key in src pin; do
     dir="${dirs["$key"]}"
