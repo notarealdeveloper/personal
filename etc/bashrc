@@ -193,6 +193,9 @@ alias r='ranger'
 alias rrc='cd -- "$PERSONAL" && $EDITOR etc/ranger/rc.conf'
 alias rrcs='cd -- "$PERSONAL" && $EDITOR etc/ranger/scope.sh'
 
+# danger
+alias d='danger'
+
 # cds
 alias cs='c src'
 alias cn='c nix'
