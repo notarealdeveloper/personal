@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 source "$HOME/.bashrc"
-cd -- "$ROOT/src/logos-demos/sudocode/usr/share/dict" || exit
+cd -- "$ROOT/src/the-book-of-us/sudocode-user/usr/share/dict" || exit
 
 find . -type f -name "*.md" | grep -v 'nu-dict' | sed 's@[.]/@@' | sort | while read f; do
     echo "## ${f%%.md}"
