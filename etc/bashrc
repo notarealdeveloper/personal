@@ -249,3 +249,8 @@ n() {
 
 export NIXPKGS_ALLOW_UNFREE=1
 
+git_global_root_enterprise_snapshot() {
+    c root && gits -r add . && gits -g commit -m "Global root enterprise snapshot." && gits -u push && b
+}
+
+alias ggres=git_global_root_enterprise_snapshot
