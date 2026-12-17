@@ -47,6 +47,12 @@ dirs+=(
     [leancode]="${LEAN}/code"
     [mathlib]="${LEAN}/mathlib4"
     [hm]="$HOME/.config/home-manager"
+    [bow]="$HOME/root/src/the-book-of-we"
+    [bou]="$HOME/root/src/the-book-of-us"
+    [nhsc]="$HOME/root/src/new-human-school"
+    [nhsh]="$HOME/root/src/new-human-shell"
+    [owb]="$HOME/root/src/old-world-books"
+    [owc]="$HOME/root/src/old-world-code"
 )
 
 [[ $SRC/personal -ef $PERSONAL ]] || dirs[personal]=$PERSONAL
